@@ -1,39 +1,36 @@
 # Engineering Notes
 
-这份文档记录项目重构和工程化过程中遇到的问题。它不是使用说明，而是为了保留真实的技术决策和踩坑过程，方便后续复盘。
+这份文档记录项目整理过程中实际遇到过的问题和处理方式。不是设计文档，也不是教程，只保留一些后面可能还会踩到的点。
 
-## 1. Windows 终端中文乱码
+## 2026-06-23：PowerShell 显示中文乱码
 
-现象：
+整理 README、Prompt 和示例数据时，PowerShell 里 `Get-Content` 显示过乱码。第一反应是担心文件内容已经损坏。
 
-- Markdown、Prompt、示例数据本身是 UTF-8。
-- 但在 PowerShell 里用 `Get-Content` 查看时，中文可能显示成乱码。
-
-判断方式：
+后来用 Python 按 UTF-8 读取并转成 Unicode escape 检查：
 
 ```bash
 python -c "from pathlib import Path; print(Path('README.md').read_text(encoding='utf-8')[:80].encode('unicode_escape').decode())"
 ```
 
-如果输出是 `\u4e00\u4e2a...` 这类 Unicode escape，说明文件内容本身没有损坏，只是终端显示编码问题。
+输出是 `\u4e00\u4e2a...` 这类内容，说明文件本身还是 UTF-8，问题主要在终端显示。
 
 处理：
 
-- 文本文件统一按 UTF-8 读取和写入。
-- `.gitattributes` 设置文本文件使用 LF，减少跨平台换行差异。
-- 代码里少量中文分隔符改成 Unicode escape，例如 `"\u3002"` 表示中文句号。
+- 文件读写统一显式使用 `encoding="utf-8"`。
+- `.gitattributes` 设置 `* text=auto eol=lf`，减少换行差异。
+- `config.py` 里中文分隔符改成 Unicode escape，例如 `"\u3002"`。
 
-## 2. 不提交向量库和运行态文件
+## 2026-06-23：不要把 Chroma 和 md5 运行态提交进仓库
 
-Chroma 数据库、md5 记录、评测报告属于运行态数据，不应该直接提交到 Git。
+原项目里有 `chroma_db/`、`md5.text`、一些中间 JSON 文件。拆新仓库时没有直接带过去。
 
 原因：
 
-- Chroma 数据会随本机环境、依赖版本、embedding 模型变化。
-- md5 文件是本地入库历史，不代表项目源码。
-- 评测报告应该可重新生成，不应该和源码强绑定。
+- Chroma 数据和本地 embedding 模型、依赖版本、入库顺序有关，不适合作为源码提交。
+- md5 文件只是本地入库历史，换一台机器后应该重新生成。
+- 评测报告也应该能通过脚本重新生成。
 
-当前处理：
+现在 `.gitignore` 里忽略：
 
 ```text
 storage/chroma_db/
@@ -42,69 +39,64 @@ reports/*.json
 reports/*.md
 ```
 
-这些路径在 `.gitignore` 中忽略，只保留 `.gitkeep` 维持目录结构。
+目录本身用 `.gitkeep` 保留。
 
-## 3. health 和 ready 分开
+## 2026-06-23：health 不等于 ready
 
-`/health` 只检查服务进程是否活着。
+一开始只有 `/health`，返回 `{"status": "ok"}`。这个只能说明 FastAPI 进程活着，不能说明 RAG 请求一定可用。
 
-`/ready` 检查运行 RAG 所需条件：
+后来加了 `/ready`，检查：
 
-- Prompt 文件存在
-- storage 父目录存在
-- DashScope API Key 已配置
+- Prompt 文件是否存在
+- storage 父目录是否存在
+- DashScope API Key 是否配置
 
-这样做的原因是：服务进程能启动，不代表它已经可以处理真实 RAG 请求。生产系统里这两个概念通常要分开。
+这样本地启动或部署时，可以更早发现配置问题。
 
-## 4. API Key 缺失要明确失败
+## 2026-06-23：API Key 缺失时要尽早报错
 
-一开始如果 API Key 缺失，可能要等到 embedding 或 LLM 请求时才报错，定位不够直接。
+最初服务会在创建 embedding 或调用 LLM 时才暴露 API Key 问题。这个错误离真正原因太远。
 
-现在的处理：
+现在通过 `require_dashscope_api_key()` 提前检查。如果没有配置，会直接提示复制 `.env.example` 到 `.env` 并设置 key。
 
-- `require_dashscope_api_key()` 在创建 RAG 服务时明确检查。
-- 缺失时抛出清晰错误：提示复制 `.env.example` 到 `.env` 并配置 key。
-- `/ready` 可以提前发现配置不完整。
+同时 `/ready` 也会把 `dashscope_api_key_configured` 标出来。
 
-## 5. 为什么 requirements 使用版本范围
+## 2026-06-23：eval 脚本从只打印改成可保存报告
 
-裸依赖容易出现“今天能跑，过几个月新版本装不上或行为变了”的问题。
+最早的评测脚本只在终端打印每个 case 的命中情况。这样能看，但不方便保留结果，也不方便后续对比。
 
-当前采用范围约束：
+现在 `scripts/eval_retrieval.py` 支持：
 
-```text
-fastapi>=0.115,<1.0
-langchain>=0.2,<0.4
-chromadb>=0.5,<1.0
+```bash
+python -m scripts.eval_retrieval --report reports/retrieval_eval.json
 ```
 
-这不是完全锁死版本，但能避免大版本升级带来的破坏。后续如果要更严格，可以增加 `requirements.lock.txt` 或切到 `uv` / `poetry`。
+报告文件不提交，但可以本地保留，用来比较 chunk 策略或检索参数调整前后的效果。
 
-## 6. 测试分层
+## 2026-06-23：测试先覆盖稳定逻辑
 
-当前测试故意先覆盖低成本、高确定性的部分：
+完整 RAG 链路依赖 DashScope、Chroma 和本地数据，直接写成单元测试会比较重，也容易受外部环境影响。
+
+第一版测试先覆盖这些更稳定的部分：
 
 - chunk 策略
 - 配置检查
-- FastAPI health smoke test
+- `/health` smoke test
 
-RAG 完整链路依赖外部 embedding、LLM 和本地向量库，更适合作为 integration test 或脚本验证，而不是一开始全部塞进单元测试。
+后续再补 mock embedding、mock LLM 和 API workflow 测试。
 
-后续计划：
+## 2026-06-23：文档表达做过一次收敛
 
-- 增加 mock embedding
-- 增加 mock LLM
-- 测试 `/upload_text` 和 `/ask` 的主要流程
-- 把检索评测报告纳入定期回归
+README 曾经加过偏“项目推广”的内容，比如搜索关键词、面向人群、曝光策略等。后来觉得这些东西放在公开仓库里不太自然，容易显得像为了流量包装。
 
-## 7. 为什么第一版不加入太多前沿能力
+现在 README 只保留：
 
-这个项目当前定位是 RAG 基础工程项目。第一版优先保证：
+- 项目背景
+- 核心能力
+- 读代码入口
+- Quick Start
+- 设计取舍
+- Roadmap
 
-- 能跑
-- 能验证
-- 能解释
-- 能维护
-
-hybrid search、rerank、GraphRAG、Agent workflow 这些能力可以逐步加入。如果第一版一次塞太多，反而会让项目主线变乱，也不利于面试时讲清楚每个设计。
+GitHub 曝光策略这类内容不再放进公开仓库。
 
