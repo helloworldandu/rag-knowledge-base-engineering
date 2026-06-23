@@ -1,6 +1,6 @@
 # RAG Knowledge Base Engineering
 
-## 一个从 0 到 1 的 RAG 知识库工程化项目
+## 一个从 0 到 1 整理出来的 RAG 知识库工程项目
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](#)
 [![FastAPI](https://img.shields.io/badge/FastAPI-service-009688)](#)
@@ -8,20 +8,36 @@
 [![RAG](https://img.shields.io/badge/RAG-evaluable-orange)](#)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ed)](#)
 
-> 写给正在学习 RAG / 大模型应用开发的同学：这个项目不是“一段 LangChain 调用代码”，而是把 RAG 拆成文档入库、向量检索、Prompt 组装、答案生成、来源溯源、文档替换、检索评测和 FastAPI 服务的一套完整工程练习。
+> 这个仓库不是那种只有几行调用代码的 RAG Demo。我更想把一个 RAG 项目里真正绕不开的东西拆开讲清楚：文档怎么入库，chunk 怎么切，向量怎么查，Prompt 怎么拼，答案怎么带来源，文档更新了怎么替换，效果怎么评测。
 
-一个面向真实业务知识库场景的 RAG 工程化示例项目。项目目标不是堆框架，而是把文档入库、向量检索、Prompt 组装、答案生成、来源溯源、文档替换和检索评测做成一条可运行、可验证、可维护的闭环。
+这个项目的定位比较明确：它不是追求大而全的企业系统，而是一个适合学习和展示的 RAG 知识库工程样板。代码尽量保持直接，不为了“显得高级”去加复杂抽象，但会保留真实项目里该有的入库、检索、溯源、替换、评测、日志和部署准备。
 
-当前版本定位为 `v0.1`：基础能力完整，工程结构清楚，适合继续迭代 hybrid search、rerank、监控和更完整的自动化测试。
+当前是 `v0.1`。第一版先把基础闭环做稳，后面再逐步加 hybrid search、rerank、更多测试和评测报告。这样 GitHub 上也能留下一个比较自然的迭代过程。
 
-## 这个项目适合谁
+## 为什么做这个项目
 
-- 正在学习 RAG、LLM 应用开发、AI 应用工程的同学。
-- 已经会调用大模型 API，但不知道怎么把能力整理成项目的人。
-- 想准备 GitHub 展示项目，需要一个“能跑、能讲、能迭代”的 RAG 样板的人。
-- 想理解 RAG 项目里入库、切分、检索、Prompt、溯源、评测分别在干什么的人。
+很多 RAG 教程到“把文档塞进向量库，然后问一个问题”就结束了。但真到自己整理项目时，会发现还有一堆细节：
 
-## 你能从这个项目学到什么
+- 同一个文档重复入库怎么办？
+- 回答里的来源怎么返回？
+- 政策文档更新了，旧 chunks 怎么删？
+- 检索结果到底好不好，靠感觉还是靠评测？
+- FastAPI 接口、日志、配置、Docker、CI 要不要补？
+
+这个项目就是围绕这些问题一点点整理出来的。它适合作为学习 RAG 的起点，也适合作为后续继续扩展的基础仓库。
+
+## 搜索关键词
+
+RAG、检索增强生成、知识库问答、大模型应用开发、AI 应用工程、向量数据库、Chroma、FastAPI、LangChain、DashScope、Qwen、文档入库、来源溯源、检索评测、RAG 教程、RAG Demo、RAG 工程化。
+
+## 适合谁看
+
+- 正在学 RAG、LLM 应用开发、AI 应用工程的人。
+- 已经会调大模型 API，但不知道怎么把它整理成一个项目的人。
+- 想做 GitHub 展示项目，需要一个能跑、能讲、还能继续迭代的 RAG 样板的人。
+- 想搞清楚入库、切分、检索、Prompt、溯源、评测分别在干什么的人。
+
+## 看完大概能学到什么
 
 - 为什么 RAG 不能只看“回答出来了没有”，还要看检索命中和来源。
 - 为什么每个 chunk 都要保留 `metadata.source`。
@@ -29,11 +45,11 @@
 - 为什么 Prompt 不应该直接写死在业务代码里。
 - 为什么要区分 `/health` 和 `/ready`。
 - 为什么要有检索评测脚本，而不是靠手动问几个问题判断效果。
-- 一个 RAG 项目从学习 Demo 走向工程项目，最少需要补哪些东西。
+- 一个 RAG 项目从学习 Demo 往工程项目走，至少要补哪些东西。
 
 ## 3 分钟看懂项目
 
-如果你只想快速判断这个项目是否值得继续看，建议直接看这几处：
+如果你刚点进来，不想一上来就翻所有代码，可以先看这几处：
 
 - [app/services/knowledge_base.py](app/services/knowledge_base.py)：文档入库、md5 去重、source 级删除和替换能力。
 - [app/services/rag_query.py](app/services/rag_query.py)：检索、score 过滤、context 构造、Prompt 调用和 sources 返回。
@@ -42,6 +58,7 @@
 - [docs/engineering-notes.md](docs/engineering-notes.md)：记录编码、运行态文件、依赖和测试分层等真实工程问题。
 - [docs/showcase.md](docs/showcase.md)：项目亮点、可讲设计和后续迭代计划。
 - [docs/learning-path.md](docs/learning-path.md)：按阶段学习这个项目的路线。
+- [docs/github-discovery.md](docs/github-discovery.md)：GitHub 发布、标签和曝光策略。
 
 ## RAG 流程图
 
