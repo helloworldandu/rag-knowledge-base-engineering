@@ -1,12 +1,12 @@
-# Project Showcase
+# 项目亮点
 
-这份文档用于帮助 reviewer 快速理解项目亮点。README 负责运行说明，这里负责说明“为什么这个项目比普通 RAG Demo 更值得点开看”。
+这份文档用于帮助读者快速理解项目亮点。README 负责运行说明，这里负责说明“为什么这个项目比普通 RAG Demo 更值得点开看”。
 
-## One-Line Pitch
+## 一句话介绍
 
 一个可评测、可替换、可溯源的 RAG 知识库工程样板，而不是只把 LangChain 示例代码接到 FastAPI 上。
 
-## What Makes It Different
+## 和普通 RAG Demo 的区别
 
 ### 1. Source-level document operations
 
@@ -49,7 +49,7 @@
 
 这让项目更像一个持续维护的工程，而不是一次性作业。
 
-## Interview Talking Points
+## 可以重点讲的设计
 
 可以重点讲这几条：
 
@@ -60,7 +60,7 @@
 - 评测脚本让 chunk 策略和检索参数变化可以被观察，而不是靠感觉判断。
 - `/health` 和 `/ready` 分离体现了服务部署时的基本工程意识。
 
-## Why v0.1 Is Intentionally Small
+## 为什么 v0.1 不做得特别大
 
 第一版没有直接加入 GraphRAG、Agent 或复杂工作流，因为这些能力会改变项目主线。当前版本先把基础 RAG 工程闭环做好。
 

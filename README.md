@@ -1,18 +1,37 @@
 # RAG Knowledge Base Engineering
 
+## 一个从 0 到 1 的 RAG 知识库工程化项目
+
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](#)
 [![FastAPI](https://img.shields.io/badge/FastAPI-service-009688)](#)
 [![Vector DB](https://img.shields.io/badge/VectorDB-Chroma-6f42c1)](#)
 [![RAG](https://img.shields.io/badge/RAG-evaluable-orange)](#)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ed)](#)
 
-> Not another one-file RAG demo. This project focuses on production-style RAG basics: traceable sources, replaceable documents, retrieval evaluation, readiness checks, operational scripts and maintainable FastAPI structure.
+> 写给正在学习 RAG / 大模型应用开发的同学：这个项目不是“一段 LangChain 调用代码”，而是把 RAG 拆成文档入库、向量检索、Prompt 组装、答案生成、来源溯源、文档替换、检索评测和 FastAPI 服务的一套完整工程练习。
 
 一个面向真实业务知识库场景的 RAG 工程化示例项目。项目目标不是堆框架，而是把文档入库、向量检索、Prompt 组装、答案生成、来源溯源、文档替换和检索评测做成一条可运行、可验证、可维护的闭环。
 
 当前版本定位为 `v0.1`：基础能力完整，工程结构清楚，适合继续迭代 hybrid search、rerank、监控和更完整的自动化测试。
 
-## 30-Second Review
+## 这个项目适合谁
+
+- 正在学习 RAG、LLM 应用开发、AI 应用工程的同学。
+- 已经会调用大模型 API，但不知道怎么把能力整理成项目的人。
+- 想准备 GitHub 展示项目，需要一个“能跑、能讲、能迭代”的 RAG 样板的人。
+- 想理解 RAG 项目里入库、切分、检索、Prompt、溯源、评测分别在干什么的人。
+
+## 你能从这个项目学到什么
+
+- 为什么 RAG 不能只看“回答出来了没有”，还要看检索命中和来源。
+- 为什么每个 chunk 都要保留 `metadata.source`。
+- 为什么知识库要支持按 source 删除和替换。
+- 为什么 Prompt 不应该直接写死在业务代码里。
+- 为什么要区分 `/health` 和 `/ready`。
+- 为什么要有检索评测脚本，而不是靠手动问几个问题判断效果。
+- 一个 RAG 项目从学习 Demo 走向工程项目，最少需要补哪些东西。
+
+## 3 分钟看懂项目
 
 如果你只想快速判断这个项目是否值得继续看，建议直接看这几处：
 
@@ -22,8 +41,9 @@
 - [app/main.py](app/main.py)：FastAPI 接口、请求日志、`/health` 和 `/ready` 分离。
 - [docs/engineering-notes.md](docs/engineering-notes.md)：记录编码、运行态文件、依赖和测试分层等真实工程问题。
 - [docs/showcase.md](docs/showcase.md)：项目亮点、可讲设计和后续迭代计划。
+- [docs/learning-path.md](docs/learning-path.md)：按阶段学习这个项目的路线。
 
-## Pipeline
+## RAG 流程图
 
 ```mermaid
 flowchart LR
@@ -40,7 +60,7 @@ flowchart LR
     K["eval_retrieval.py"] --> E
 ```
 
-## Features
+## 项目能力
 
 - Markdown / TXT 文本入库，PDF 入库
 - md5 去重，避免重复写入向量库
