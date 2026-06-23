@@ -1,0 +1,128 @@
+[
+  {
+    "question": "手机激活了还能退么？",
+    "expected_sources": [
+      "category_rules.md",
+      "after_sales_policy_2025.md",
+      "faq.md"
+    ],
+    "expected_keywords": [
+      "数码商品",
+      "已激活",
+      "不支持无理由退货",
+      "质量问题"
+    ],
+    "note": "数码商品已激活问题，应命中数码类目规则和 2025 售后政策。"
+  },
+  {
+    "question": "我black会员比gold好哪儿了？",
+    "expected_sources": [
+      "member_policy.md",
+      "after_sales_policy_2025.md"
+    ],
+    "expected_keywords": [
+      "Gold",
+      "15 天",
+      "Black",
+      "30 天",
+      "普通商品"
+    ],
+    "note": "会员权益对比问题，应命中会员规则，重点比较 Gold 15 天和 Black 30 天。"
+  },
+  {
+    "question": "我买的海鲜能放多久？",
+    "expected_sources": [
+      "category_rules.md",
+      "after_sales_policy_2025.md",
+      "faq.md"
+    ],
+    "expected_keywords": [
+      "生鲜食品",
+      "24 小时",
+      "腐坏",
+      "变质",
+      "照片"
+    ],
+    "note": "生鲜食品时间规则问题，应命中生鲜签收后 24 小时反馈规则。"
+  },
+  {
+    "question": "我去年都能退今年怎么不行？",
+    "expected_sources": [
+      "after_sales_policy_2024.md",
+      "after_sales_policy_2025.md",
+      "faq.md"
+    ],
+    "expected_keywords": [
+      "2024",
+      "2025",
+      "政策生效时间",
+      "订单时间",
+      "会员延长权益"
+    ],
+    "note": "新旧政策冲突问题，应同时召回 2024 和 2025 政策，并提示要看订单时间。"
+  },
+  {
+    "question": "我不想要了我看还没发货给我退了。",
+    "expected_sources": [
+      "order_status_rules.md",
+      "faq.md",
+      "after_sales_policy_2025.md"
+    ],
+    "expected_keywords": [
+      "已支付未发货",
+      "仓库处理中",
+      "取消订单",
+      "仓库确认",
+      "直接取消成功"
+    ],
+    "note": "未发货退款问题，应优先命中订单状态规则，区分已支付未发货和仓库处理中。"
+  },
+  {
+    "question": "不要了我没签收。",
+    "expected_sources": [
+      "order_status_rules.md",
+      "faq.md",
+      "after_sales_policy_2025.md"
+    ],
+    "expected_keywords": [
+      "已发货未签收",
+      "物流拦截",
+      "拒收",
+      "拦截成功",
+      "签收"
+    ],
+    "note": "已发货未签收问题，应命中物流拦截、拒收和未签收处理规则。"
+  },
+  {
+    "question": "吊牌没了能退么？",
+    "expected_sources": [
+      "category_rules.md",
+      "faq.md",
+      "after_sales_policy_2024.md"
+    ],
+    "expected_keywords": [
+      "服饰鞋包",
+      "吊牌",
+      "不支持无理由退货",
+      "质量问题",
+      "错发尺码"
+    ],
+    "note": "服饰鞋包吊牌问题，应命中吊牌完整、不影响二次销售和质量问题例外。"
+  },
+  {
+    "question": "你们家接定制么？",
+    "expected_sources": [
+      "category_rules.md",
+      "after_sales_policy_2025.md",
+      "faq.md"
+    ],
+    "expected_keywords": [
+      "定制商品",
+      "非质量问题",
+      "不支持退货",
+      "不支持退货或换货",
+      "质量问题"
+    ],
+    "note": "定制商品问题，应命中定制商品非质量问题不退不换规则。"
+  }
+]

@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+openai
+dashscope
+python-dotenv
+langchain
+langchain-community
+langchain-chroma
+langchain-text-splitters
+chromadb
+pypdf
+pytest
+httpx
+
