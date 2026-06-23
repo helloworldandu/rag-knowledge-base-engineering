@@ -2,7 +2,11 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    def load_dotenv(*args, **kwargs) -> bool:
+        return False
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -37,7 +41,7 @@ class Settings:
     chunk_size: int = int(os.getenv("CHUNK_SIZE", "1000"))
     chunk_overlap: int = int(os.getenv("CHUNK_OVERLAP", "100"))
     min_split_char_number: int = int(os.getenv("MIN_SPLIT_CHAR_NUMBER", "10"))
-    separators: tuple[str, ...] = ("\n\n", "\n", "。", "；", " ", "")
+    separators: tuple[str, ...] = ("\n\n", "\n", "\u3002", "\uff1b", " ", "")
 
 
 settings = Settings()
@@ -50,3 +54,26 @@ def get_dashscope_api_key() -> str | None:
         or os.getenv("openai_api_key")
     )
 
+
+def require_dashscope_api_key() -> str:
+    api_key = get_dashscope_api_key()
+    if not api_key:
+        raise RuntimeError(
+            "DASHSCOPE_API_KEY is not configured. Copy .env.example to .env and set your key."
+        )
+    return api_key
+
+
+def check_runtime_readiness() -> dict:
+    storage_ready = settings.chroma_persist_dir.parent.exists()
+    prompt_ready = settings.prompt_path.exists()
+    api_key_ready = bool(get_dashscope_api_key())
+
+    return {
+        "ready": storage_ready and prompt_ready and api_key_ready,
+        "checks": {
+            "storage_parent_exists": storage_ready,
+            "prompt_exists": prompt_ready,
+            "dashscope_api_key_configured": api_key_ready,
+        },
+    }

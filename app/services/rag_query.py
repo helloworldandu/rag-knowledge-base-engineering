@@ -4,14 +4,14 @@ from langchain_chroma import Chroma
 from langchain_community.embeddings import DashScopeEmbeddings
 from openai import OpenAI
 
-from app.core.config import get_dashscope_api_key, settings
+from app.core.config import require_dashscope_api_key, settings
 
 logger = logging.getLogger(__name__)
 
 
 class KnowledgeQueryService:
     def __init__(self):
-        self.api_key = get_dashscope_api_key()
+        self.api_key = require_dashscope_api_key()
         self.chroma = Chroma(
             collection_name=settings.chroma_collection_name,
             persist_directory=str(settings.chroma_persist_dir),
@@ -120,4 +120,3 @@ class KnowledgeQueryService:
             "answer": answer,
             "sources": sources,
         }
-

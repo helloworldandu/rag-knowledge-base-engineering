@@ -1,5 +1,6 @@
 import argparse
 import json
+from datetime import datetime, timezone
 
 from scripts._bootstrap import PROJECT_ROOT
 from app.services.rag_query import KnowledgeQueryService
@@ -15,11 +16,17 @@ def main():
     parser.add_argument("--file", default="data/eval/eval_questions.json")
     parser.add_argument("--top-k", type=int, default=5)
     parser.add_argument("--keyword-hit-rate", type=float, default=0.5)
+    parser.add_argument(
+        "--report",
+        default="reports/retrieval_eval.json",
+        help="Write evaluation report to this path. Use empty string to disable.",
+    )
     args = parser.parse_args()
 
     service = KnowledgeQueryService()
     eval_questions = load_eval_questions(args.file)
     pass_count = 0
+    case_reports = []
 
     for index, item in enumerate(eval_questions, start=1):
         question = item["question"]
@@ -54,13 +61,46 @@ def main():
         if case_pass:
             pass_count += 1
 
+        case_reports.append(
+            {
+                "index": index,
+                "question": question,
+                "expected_sources": expected_sources,
+                "actual_sources": actual_sources,
+                "matched_sources": matched_sources,
+                "expected_keywords": expected_keywords,
+                "matched_keywords": matched_keywords,
+                "keyword_hit_rate": keyword_rate,
+                "passed": case_pass,
+            }
+        )
+
     total_count = len(eval_questions)
+    report = {
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "top_k": args.top_k,
+        "keyword_hit_rate_threshold": args.keyword_hit_rate,
+        "total": total_count,
+        "passed": pass_count,
+        "failed": total_count - pass_count,
+        "pass_rate": pass_count / total_count if total_count else 0,
+        "cases": case_reports,
+    }
+
     print(f"\ntotal: {total_count}")
     print(f"pass: {pass_count}")
     print(f"fail: {total_count - pass_count}")
     print(f"pass_rate: {pass_count / total_count * 100:.2f}%")
 
+    if args.report:
+        report_path = PROJECT_ROOT / args.report
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        print(f"report: {report_path}")
+
 
 if __name__ == "__main__":
     main()
-

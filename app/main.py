@@ -1,8 +1,11 @@
 import logging
 import os
+import time
+import uuid
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 
+from app.core.config import check_runtime_readiness
 from app.core.logging_config import setup_logging
 from app.schemas import (
     AskRequest,
@@ -19,9 +22,35 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="RAG Knowledge Base Engineering")
 
 
+@app.middleware("http")
+async def log_request(request: Request, call_next):
+    request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+    start_time = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = int((time.perf_counter() - start_time) * 1000)
+    response.headers["X-Request-ID"] = request_id
+    logger.info(
+        "request completed, request_id=%s, method=%s, path=%s, status_code=%s, duration_ms=%s",
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        duration_ms,
+    )
+    return response
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready():
+    result = check_runtime_readiness()
+    if not result["ready"]:
+        raise HTTPException(status_code=503, detail=result)
+    return result
 
 
 @app.post("/upload_text", response_model=UploadTextResponse)

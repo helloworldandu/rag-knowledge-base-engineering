@@ -1,57 +1,64 @@
 # RAG Knowledge Base Engineering
 
-一个面向面试展示的 RAG 知识库问答项目，重点不是堆复杂框架，而是把“文档入库、向量检索、Prompt 组装、答案生成、来源溯源、文档替换、检索评测”做成清楚可运行的工程闭环。
+一个面向真实业务知识库场景的 RAG 工程化示例项目。项目目标不是堆框架，而是把文档入库、向量检索、Prompt 组装、答案生成、来源溯源、文档替换和检索评测做成一条可运行、可验证、可维护的闭环。
 
-## 项目能力
+当前版本定位为 `v0.1`：基础能力完整，工程结构清楚，适合继续迭代 hybrid search、rerank、监控和更完整的自动化测试。
 
-- 支持 Markdown / TXT 文本入库，支持 PDF 入库
-- 基于 md5 做重复内容跳过
-- DashScope `text-embedding-v4` 生成 embedding
+## Features
+
+- Markdown / TXT 文本入库，PDF 入库
+- md5 去重，避免重复写入向量库
+- DashScope `text-embedding-v4` embedding
 - Chroma 本地向量库持久化
-- 每个 chunk 保留 `metadata.source`，支持来源追踪、按 source 查询、删除和替换
-- 支持 `top_k` 和 `max_score` 控制检索结果
-- 外置 Prompt 模板，便于调整 RAG 回答策略
-- FastAPI 提供 `/health`、`/upload_text`、`/upload_pdf`、`/ask`
-- 提供批量入库、替换文档、检索调试、检索评测脚本
-- 提供基础测试，保证 chunk 策略和 API 健康检查可运行
+- `metadata.source` 溯源，支持按 source 查询、删除和替换入库
+- `top_k` / `max_score` 检索控制
+- 外置 Prompt 模板
+- FastAPI 服务：`/health`、`/ready`、`/upload_text`、`/upload_pdf`、`/ask`
+- 统一请求日志，包含 request id、路径、状态码、耗时
+- 脚本化入库、替换、删除、检索调试和检索评测
+- 检索评测支持 JSON 报告输出
+- Dockerfile / `.dockerignore`
+- 基础测试和 `scripts/dev_check.py`
 
-## 目录结构
+## Project Structure
 
 ```text
 app/
-  main.py                 # FastAPI 入口，只保留 RAG API
-  schemas.py              # 请求和响应模型
+  main.py                 # FastAPI application and request logging
+  schemas.py              # Pydantic request/response models
   core/
-    config.py             # 环境变量和路径配置
-    logging_config.py     # 统一日志格式
+    config.py             # environment variables and runtime checks
+    logging_config.py     # logging format
   services/
-    knowledge_base.py     # 入库、去重、删除、PDF 处理
-    rag_query.py          # 检索、context、prompt、生成答案
+    knowledge_base.py     # ingest, md5 dedupe, delete, PDF loading
+    rag_query.py          # retrieval, context, prompt, answer generation
   chunking/
-    splitters.py          # recursive / markdown_headers / faq_qa 三种切分策略
+    splitters.py          # recursive / markdown_headers / faq_qa chunking
 
 scripts/
-  ingest_after_sales_docs.py  # 批量入库示例知识库
-  replace_source.py           # 按 source 删除并重新入库
-  eval_retrieval.py           # 检索评测
-  retrieval_debug.py          # 查看某个问题的 raw retrieval
-  inspect_source.py           # 查看某个 source 的 chunk
-  delete_source.py            # 按 source 删除
-  delete_ids.py               # 按 Chroma ids 删除
+  ingest_after_sales_docs.py
+  replace_source.py
+  eval_retrieval.py
+  retrieval_debug.py
+  inspect_source.py
+  delete_source.py
+  delete_ids.py
+  dev_check.py
 
 data/
-  examples/               # 示例知识库原始文档
-  eval/                   # 检索评测数据
+  examples/               # source documents for demo knowledge base
+  eval/                   # retrieval evaluation questions
 
 prompts/
-  rag_qa_zh.txt           # RAG 问答 Prompt
+  rag_qa_zh.txt
 
-storage/                  # 本地运行态数据，Chroma 和 md5 文件不提交
+storage/                  # local runtime files, not committed
+reports/                  # generated evaluation reports, not committed
 ```
 
-## 快速开始
+## Quick Start
 
-### 1. 创建环境
+### 1. Create environment
 
 ```bash
 python -m venv .venv
@@ -59,120 +66,146 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 2. 配置密钥
+### 2. Configure API key
 
-复制 `.env.example` 为 `.env`，填入 DashScope API Key。
+Copy `.env.example` to `.env`, then set your DashScope API key.
 
 ```env
 DASHSCOPE_API_KEY=your_dashscope_api_key
 ```
 
-### 3. 批量入库示例文档
+### 3. Ingest example documents
 
 ```bash
 python -m scripts.ingest_after_sales_docs
 ```
 
-### 4. 启动 API
+### 4. Start API
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-访问：
+Health checks:
 
-- `GET http://127.0.0.1:8000/health`
-- `POST http://127.0.0.1:8000/ask`
-
-请求示例：
-
-```json
-{
-  "query": "手机激活了还能退吗？",
-  "top_k": 5,
-  "max_score": 0.8
-}
+```bash
+curl http://127.0.0.1:8000/health
+curl http://127.0.0.1:8000/ready
 ```
 
-## 常用脚本
+Ask:
 
-批量入库：
+```bash
+curl -X POST http://127.0.0.1:8000/ask ^
+  -H "Content-Type: application/json" ^
+  -d "{\"query\":\"手机激活了还能退吗？\",\"top_k\":5,\"max_score\":0.8}"
+```
+
+## Scripts
+
+Batch ingest:
 
 ```bash
 python -m scripts.ingest_after_sales_docs
 ```
 
-替换某个文档：
+Replace one source document:
 
 ```bash
 python -m scripts.replace_source --filename faq.md
 ```
 
-调试检索结果：
+Inspect retrieval:
 
 ```bash
 python -m scripts.retrieval_debug --query "手机激活了还能退吗？" --top-k 5
 ```
 
-查看某个来源的 chunks：
+Inspect chunks by source:
 
 ```bash
 python -m scripts.inspect_source --source faq.md
 ```
 
-运行检索评测：
+Evaluate retrieval and write report:
 
 ```bash
-python -m scripts.eval_retrieval
+python -m scripts.eval_retrieval --report reports/retrieval_eval.json
 ```
 
-## 设计说明
+Run local checks:
 
-### 为什么保留 source
+```bash
+python -m scripts.dev_check
+```
 
-RAG 项目不能只返回答案，还要能说明答案来自哪里。本项目在入库时把文件名写入 `metadata.source`，所以可以做到：
+## Docker
 
-- 回答时返回 sources
-- 调试时查看命中的文件和 chunk
-- 文档更新时按 source 删除旧 chunks，再重新入库
+```bash
+docker build -t rag-kb-engineering .
+docker run --env-file .env -p 8000:8000 rag-kb-engineering
+```
 
-### 为什么 Prompt 外置
+## API Notes
 
-Prompt 是 RAG 效果的一部分，但不应该和检索代码混在一起。放到 `prompts/rag_qa_zh.txt` 后，可以单独调回答风格和约束，不影响服务代码。
+`/health` only checks whether the web process is alive.
 
-### 为什么提供评测脚本
+`/ready` checks whether runtime prerequisites exist:
 
-只看一次回答是否正确不够稳定。`scripts/eval_retrieval.py` 用问题集检查 top3 是否命中预期来源、内容是否包含关键字，用来快速发现 chunk 策略或检索参数变化带来的退化。
+- prompt file exists
+- storage parent directory exists
+- DashScope API key is configured
 
-### 为什么没有引入复杂框架
+This separation is intentional. A process can be alive while not ready to serve RAG traffic.
 
-这个项目的目标是面试可讲、代码能跑、结构清楚。当前阶段只保留必要分层：
+## Design Notes
 
-- API 层：请求校验和响应
-- Service 层：入库和查询业务逻辑
-- Chunking 层：切分策略
-- Scripts：运维和调试动作
+更多重构记录和踩坑说明见：[docs/engineering-notes.md](docs/engineering-notes.md)。
 
-这比把项目一开始拆成很多抽象类更容易理解和维护。
+### Why keep metadata.source
 
-## 运行测试
+RAG answers must be traceable. During ingest, each chunk gets a `source` value. This enables:
+
+- returning sources with answers
+- debugging retrieval by source
+- deleting or replacing all chunks from one document
+
+### Why keep prompt outside code
+
+Prompt is part of product behavior. Keeping it in `prompts/rag_qa_zh.txt` allows prompt iteration without changing retrieval code.
+
+### Why evaluation is script-based
+
+This project uses a lightweight retrieval evaluation script instead of a heavy evaluation framework. The script checks source hits and keyword hits, then writes a JSON report. This is enough for early-stage iteration and leaves room for later metrics such as top1 hit rate, MRR, rerank comparison and regression reports.
+
+### Why not over-abstract
+
+The project keeps four clear boundaries:
+
+- API layer: request/response and HTTP errors
+- Service layer: ingest and query workflows
+- Chunking layer: document splitting strategies
+- Scripts: operational and debugging tasks
+
+This is easier to explain and maintain than adding abstract base classes before the project needs them.
+
+## Tests
 
 ```bash
 pytest
 ```
 
-当前测试覆盖：
+Current tests cover:
 
-- Markdown / FAQ / recursive chunk 策略
-- FastAPI `/health` 基础检查
+- Markdown / FAQ / recursive chunking
+- FastAPI health check when FastAPI is installed
 
-## GitHub 提交建议
+## Roadmap
 
-不要提交以下运行态内容：
-
-- `.env`
-- `storage/chroma_db/`
-- `storage/ingested_md5.txt`
-- `__pycache__/`
-- `.pytest_cache/`
-
+- Add mock embedding and mock LLM tests
+- Add API tests for upload and ask workflows
+- Add hybrid retrieval: BM25 + vector search
+- Add rerank stage after vector recall
+- Add Markdown evaluation summary beside JSON report
+- Add GitHub Actions CI
+- Add benchmark notes for chunk strategy comparison

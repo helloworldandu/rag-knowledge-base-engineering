@@ -9,7 +9,7 @@ from langchain_community.embeddings import DashScopeEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from app.chunking.splitters import split_text_by_strategy
-from app.core.config import get_dashscope_api_key, settings
+from app.core.config import require_dashscope_api_key, settings
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ class KnowledgeBaseService:
             persist_directory=str(settings.chroma_persist_dir),
             embedding_function=DashScopeEmbeddings(
                 model=settings.embedding_model,
-                dashscope_api_key=get_dashscope_api_key(),
+                dashscope_api_key=require_dashscope_api_key(),
             ),
         )
         self.splitter = RecursiveCharacterTextSplitter(
