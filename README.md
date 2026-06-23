@@ -1,8 +1,44 @@
 # RAG Knowledge Base Engineering
 
+[![Python](https://img.shields.io/badge/Python-3.12-blue)](#)
+[![FastAPI](https://img.shields.io/badge/FastAPI-service-009688)](#)
+[![Vector DB](https://img.shields.io/badge/VectorDB-Chroma-6f42c1)](#)
+[![RAG](https://img.shields.io/badge/RAG-evaluable-orange)](#)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ed)](#)
+
+> Not another one-file RAG demo. This project focuses on production-style RAG basics: traceable sources, replaceable documents, retrieval evaluation, readiness checks, operational scripts and maintainable FastAPI structure.
+
 一个面向真实业务知识库场景的 RAG 工程化示例项目。项目目标不是堆框架，而是把文档入库、向量检索、Prompt 组装、答案生成、来源溯源、文档替换和检索评测做成一条可运行、可验证、可维护的闭环。
 
 当前版本定位为 `v0.1`：基础能力完整，工程结构清楚，适合继续迭代 hybrid search、rerank、监控和更完整的自动化测试。
+
+## 30-Second Review
+
+如果你只想快速判断这个项目是否值得继续看，建议直接看这几处：
+
+- [app/services/knowledge_base.py](app/services/knowledge_base.py)：文档入库、md5 去重、source 级删除和替换能力。
+- [app/services/rag_query.py](app/services/rag_query.py)：检索、score 过滤、context 构造、Prompt 调用和 sources 返回。
+- [scripts/eval_retrieval.py](scripts/eval_retrieval.py)：不是只看单次回答，而是用评测集检查检索命中并输出 JSON 报告。
+- [app/main.py](app/main.py)：FastAPI 接口、请求日志、`/health` 和 `/ready` 分离。
+- [docs/engineering-notes.md](docs/engineering-notes.md)：记录编码、运行态文件、依赖和测试分层等真实工程问题。
+- [docs/showcase.md](docs/showcase.md)：项目亮点、可讲设计和后续迭代计划。
+
+## Pipeline
+
+```mermaid
+flowchart LR
+    A["Markdown / TXT / PDF"] --> B["Chunking Strategy"]
+    B --> C["DashScope Embedding"]
+    C --> D["Chroma Vector Store"]
+    D --> E["Top-K Retrieval + Score Filter"]
+    E --> F["Context Builder"]
+    F --> G["Prompt Template"]
+    G --> H["Qwen Answer"]
+    H --> I["Answer + Sources"]
+
+    J["replace_source.py"] --> D
+    K["eval_retrieval.py"] --> E
+```
 
 ## Features
 
@@ -18,6 +54,7 @@
 - 脚本化入库、替换、删除、检索调试和检索评测
 - 检索评测支持 JSON 报告输出
 - Dockerfile / `.dockerignore`
+- GitHub Actions CI
 - 基础测试和 `scripts/dev_check.py`
 
 ## Project Structure
@@ -207,5 +244,4 @@ Current tests cover:
 - Add hybrid retrieval: BM25 + vector search
 - Add rerank stage after vector recall
 - Add Markdown evaluation summary beside JSON report
-- Add GitHub Actions CI
 - Add benchmark notes for chunk strategy comparison
