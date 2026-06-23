@@ -241,6 +241,15 @@ The project keeps four clear boundaries:
 
 This is easier to explain and maintain than adding abstract base classes before the project needs them.
 
+## Current Limits
+
+这个仓库当前还是 `v0.1`，有几个边界是刻意先保留的：
+
+- FastAPI 接口里直接调用同步服务函数。当前示例规模下可以接受，后续如果接入更重的文件解析或高并发请求，需要考虑后台任务、队列或异步化。
+- 测试覆盖还不完整。现在主要覆盖 chunk、配置和少量静态检查，后续会补 mock embedding、mock LLM 和 API workflow 测试。
+- Chunking 策略还比较朴素。目前只有 recursive、markdown headers、FAQ Q&A 三类，后续可以加表格处理、标题层级保留和 chunk 对比评测。
+- 检索方式还是向量检索为主，暂时没有 hybrid search 和 rerank。
+
 ## Tests
 
 ```bash

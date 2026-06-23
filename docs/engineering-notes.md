@@ -100,3 +100,20 @@ README 曾经加过偏“项目推广”的内容，比如搜索关键词、面�
 
 GitHub 曝光策略这类内容不再放进公开仓库。
 
+## 2026-06-23：修掉 delete_by_ids 的复制错误
+
+`KnowledgeBaseService.delete_by_ids()` 里有一行日志是从 `delete_by_source()` 复制过来的：
+
+```python
+logger.info("chunks deleted by source, source=%s, count=%s", source, len(ids))
+```
+
+但 `delete_by_ids()` 作用域里没有 `source` 变量，真正执行删除时会报 `NameError`。
+
+处理：
+
+- `delete_by_ids()` 的日志改成只记录删除数量。
+- `delete_by_source()` 里保留 source 维度日志。
+- 新增一个轻量 AST 测试，检查 `delete_by_ids()` 里不要再引用 `source`。
+
+这个问题也提醒了一点：日志代码也需要测试或静态检查，不能因为它“不影响主流程”就忽略。

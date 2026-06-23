@@ -167,7 +167,7 @@ class KnowledgeBaseService:
         if not ids:
             return 0
         self.chroma.delete(ids=ids)
-        logger.info("chunks deleted by source, source=%s, count=%s", source, len(ids))
+        logger.info("chunks deleted by ids, count=%s", len(ids))
         return len(ids)
 
     def delete_by_source(self, source: str) -> int:
@@ -176,4 +176,5 @@ class KnowledgeBaseService:
         if not ids:
             return 0
         self.chroma.delete(ids=ids)
+        logger.info("chunks deleted by source, source=%s, count=%s", source, len(ids))
         return len(ids)
