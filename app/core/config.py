@@ -9,8 +9,8 @@ except ImportError:
         return False
 
 
-BASE_DIR = Path(__file__).resolve().parents[2]
-PROJECT_ROOT = BASE_DIR.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+BASE_DIR = PROJECT_ROOT
 
 load_dotenv(PROJECT_ROOT / ".env")
 

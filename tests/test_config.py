@@ -1,6 +1,6 @@
 import pytest
 
-from app.core.config import check_runtime_readiness, require_dashscope_api_key
+from app.core.config import PROJECT_ROOT, check_runtime_readiness, require_dashscope_api_key, settings
 
 
 def test_require_dashscope_api_key_raises_clear_error(monkeypatch):
@@ -22,3 +22,7 @@ def test_runtime_readiness_reports_missing_api_key(monkeypatch):
     assert result["ready"] is False
     assert result["checks"]["dashscope_api_key_configured"] is False
 
+
+def test_project_root_points_to_repository_root():
+    assert (PROJECT_ROOT / "README.md").exists()
+    assert settings.prompt_path == PROJECT_ROOT / "prompts" / "rag_qa_zh.txt"

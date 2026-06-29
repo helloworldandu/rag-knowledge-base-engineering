@@ -12,7 +12,7 @@
 
 项目用一个虚构的电商售后知识库作为示例数据，覆盖政策文档、FAQ、类目规则和订单状态规则。这个场景不复杂，但足够把 RAG 项目里常见的几个问题串起来：文档怎么切、怎么查、怎么返回来源、文档更新后怎么替换、检索效果怎么评估。
 
-当前是 `v0.1`。第一版先把基础闭环做稳，后面再逐步加 hybrid search、rerank、更多测试和评测报告。
+当前是 `v0.2`。这一版在 v0.1 基础上补了 RAG query 的 mock 测试，并修正了项目根路径配置问题。后面再逐步加 API workflow 测试、hybrid search、rerank 和更完整的评测报告。
 
 ## 背景
 
@@ -243,10 +243,10 @@ This is easier to explain and maintain than adding abstract base classes before 
 
 ## Current Limits
 
-这个仓库当前还是 `v0.1`，有几个边界是刻意先保留的：
+这个仓库当前还是早期版本，有几个边界是刻意先保留的：
 
 - FastAPI 接口里直接调用同步服务函数。当前示例规模下可以接受，后续如果接入更重的文件解析或高并发请求，需要考虑后台任务、队列或异步化。
-- 测试覆盖还不完整。现在主要覆盖 chunk、配置和少量静态检查，后续会补 mock embedding、mock LLM 和 API workflow 测试。
+- 测试覆盖还不完整。现在已经覆盖 chunk、配置、RAG query mock workflow 和少量静态检查，后续会继续补 API workflow 测试。
 - Chunking 策略还比较朴素。目前只有 recursive、markdown headers、FAQ Q&A 三类，后续可以加表格处理、标题层级保留和 chunk 对比评测。
 - 检索方式还是向量检索为主，暂时没有 hybrid search 和 rerank。
 
@@ -259,11 +259,12 @@ pytest
 Current tests cover:
 
 - Markdown / FAQ / recursive chunking
+- RAG query workflow with mock Chroma and mock LLM client
+- Config path and API key readiness checks
 - FastAPI health check when FastAPI is installed
 
 ## Roadmap
 
-- Add mock embedding and mock LLM tests
 - Add API tests for upload and ask workflows
 - Add hybrid retrieval: BM25 + vector search
 - Add rerank stage after vector recall

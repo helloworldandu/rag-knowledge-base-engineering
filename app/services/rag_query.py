@@ -1,29 +1,39 @@
 import logging
 
-from langchain_chroma import Chroma
-from langchain_community.embeddings import DashScopeEmbeddings
-from openai import OpenAI
-
 from app.core.config import require_dashscope_api_key, settings
 
 logger = logging.getLogger(__name__)
 
 
 class KnowledgeQueryService:
-    def __init__(self):
-        self.api_key = require_dashscope_api_key()
-        self.chroma = Chroma(
-            collection_name=settings.chroma_collection_name,
-            persist_directory=str(settings.chroma_persist_dir),
-            embedding_function=DashScopeEmbeddings(
-                model=settings.embedding_model,
-                dashscope_api_key=self.api_key,
-            ),
-        )
-        self.llm_client = OpenAI(
-            api_key=self.api_key,
-            base_url=settings.llm_base_url,
-        )
+    def __init__(self, chroma=None, llm_client=None):
+        self.api_key = None
+        self.chroma = chroma
+        self.llm_client = llm_client
+
+        if self.chroma is None or self.llm_client is None:
+            self.api_key = require_dashscope_api_key()
+
+        if self.chroma is None:
+            from langchain_chroma import Chroma
+            from langchain_community.embeddings import DashScopeEmbeddings
+
+            self.chroma = Chroma(
+                collection_name=settings.chroma_collection_name,
+                persist_directory=str(settings.chroma_persist_dir),
+                embedding_function=DashScopeEmbeddings(
+                    model=settings.embedding_model,
+                    dashscope_api_key=self.api_key,
+                ),
+            )
+
+        if self.llm_client is None:
+            from openai import OpenAI
+
+            self.llm_client = OpenAI(
+                api_key=self.api_key,
+                base_url=settings.llm_base_url,
+            )
 
     def search(self, query: str, top_k: int = 3):
         if not isinstance(query, str) or not query.strip():
@@ -120,3 +130,4 @@ class KnowledgeQueryService:
             "answer": answer,
             "sources": sources,
         }
+

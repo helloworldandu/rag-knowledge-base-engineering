@@ -83,7 +83,7 @@ python -m scripts.eval_retrieval --report reports/retrieval_eval.json
 - 配置检查
 - `/health` smoke test
 
-后续再补 mock embedding、mock LLM 和 API workflow 测试。
+后续再补 API workflow 测试。
 
 ## 2026-06-23：文档表达做过一次收敛
 
@@ -117,3 +117,24 @@ logger.info("chunks deleted by source, source=%s, count=%s", source, len(ids))
 - 新增一个轻量 AST 测试，检查 `delete_by_ids()` 里不要再引用 `source`。
 
 这个问题也提醒了一点：日志代码也需要测试或静态检查，不能因为它“不影响主流程”就忽略。
+
+## 2026-06-29：给 RAG query 补 mock 测试
+
+这次对应 GitHub issue #1：`Add mock embedding and mock LLM tests`。
+
+原来的 `KnowledgeQueryService` 在构造时会直接初始化 Chroma、DashScope embedding 和 OpenAI client。本地单元测试如果直接 import 并实例化它，就容易变成外部服务集成测试。
+
+处理：
+
+- `KnowledgeQueryService` 支持传入 `chroma` 和 `llm_client`。
+- 真实运行时不传参数，仍然按原来的方式初始化 Chroma 和 LLM client。
+- 测试时传入 `FakeChroma` 和 `FakeLLMClient`，不需要 DashScope API key，也不需要本地 Chroma runtime。
+- 真实依赖改成懒加载，避免 mock 测试 import 文件时就要求安装 LangChain / OpenAI。
+
+测试覆盖：
+
+- 有检索结果时，可以生成 answer、context、prompt 和 sources。
+- `max_score` 过滤掉所有结果时，返回“根据已知资料无法回答。”。
+- 空 query 不触发检索，直接返回空结果。
+
+这次测试还顺手暴露了一个配置路径问题：`PROJECT_ROOT` 之前多取了一层父目录，导致 prompt 路径指到了仓库外面。已改成项目根目录，并加了配置测试锁住这个行为。
